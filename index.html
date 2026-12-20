@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#08131b">
+<title>Stockholm Prayer Clock</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; min-height:100%; width:100%; background:#08131b; color:#edf5f2; font-family:Arial, Helvetica, sans-serif; }
+  body { min-height:100vh; min-height:100%; }
+  button, select, input { font:inherit; }
+  button { cursor:pointer; }
+  .app { width:100%; min-height:100vh; padding:14px; padding:clamp(10px,1.8vw,22px); background:#08131b; background-image:radial-gradient(ellipse at 18% 0%,rgba(16,185,129,.15),transparent 42%),radial-gradient(ellipse at 100% 100%,rgba(56,189,248,.08),transparent 40%); }
+  .topbar { max-width:1500px; margin:0 auto 12px; min-height:48px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .brand { min-width:0; }
+  .brand h1 { margin:0; font-size:16px; font-size:clamp(13px,1.35vw,18px); letter-spacing:.14em; text-transform:uppercase; color:#a7f3d0; }
+  .brand p { margin:4px 0 0; color:#8da5a2; font-size:12px; }
+  .top-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; }
+  .top-actions > * { margin-left:7px; margin-bottom:3px; }
+  .health { display:inline-block; padding:6px 9px; border:1px solid #29433f; border-radius:20px; color:#b8d2ca; background:#10231f; font-size:11px; white-space:nowrap; }
+  .health.good { color:#a7f3d0; border-color:#286b56; }
+  .health.warn { color:#fde68a; border-color:#80652d; background:#302714; }
+  .health.bad { color:#fecaca; border-color:#8b4141; background:#351b20; }
+  .icon-button, .action-button { color:#e7f4ef; border:1px solid #35534c; border-radius:10px; background:#132a26; padding:9px 12px; font-size:12px; font-weight:bold; }
+  .icon-button { min-width:42px; }
+  .main { max-width:1500px; margin:0 auto; display:flex; align-items:stretch; }
+  .left { width:56%; min-width:0; display:flex; flex-direction:column; padding-right:7px; }
+  .right { width:44%; min-width:0; padding-left:7px; }
+  .panel { border:1px solid #203b36; border-radius:18px; background:rgba(15,35,32,.92); box-shadow:0 12px 35px rgba(0,0,0,.18); }
+  .hero { flex:1 1 auto; margin-bottom:14px; min-height:260px; padding:24px; padding:clamp(18px,3vw,34px); display:flex; flex-direction:column; justify-content:center; background:linear-gradient(145deg,rgba(13,57,48,.98),rgba(14,32,31,.98)); border-color:#28644f; }
+  .eyebrow { color:#86d9b8; font-size:11px; font-weight:bold; letter-spacing:.18em; text-transform:uppercase; }
+  .next-line { display:flex; align-items:baseline; flex-wrap:wrap; margin-top:12px; }
+  .next-line span { margin-right:10px; }
+  #nextName { font-size:42px; font-size:clamp(30px,4.2vw,58px); line-height:1.05; font-weight:800; letter-spacing:-.04em; }
+  #nextTime { color:#a7f3d0; font-size:24px; font-size:clamp(19px,2.4vw,30px); font-weight:bold; }
+  #countdown { margin-top:12px; color:#f8d477; font-size:68px; font-size:clamp(48px,7vw,92px); font-weight:800; letter-spacing:-.055em; line-height:1.04; white-space:nowrap; }
+  .hero-note { margin-top:10px; color:#c0d4cd; font-size:13px; }
+  .progress-wrap { height:7px; border-radius:10px; background:#071713; margin-top:20px; overflow:hidden; border:1px solid rgba(167,243,208,.12); }
+  .progress { height:100%; width:0; background:#5ee0ae; }
+  .info { padding:15px 19px; display:flex; align-items:center; justify-content:space-between; min-height:95px; }
+  .info .clock-block { margin-right:14px; }
+  .info.no-clock .dates { width:100%; text-align:center; }
+  .clock-block { min-width:0; }
+  .small-label { color:#8da5a2; font-size:10px; font-weight:bold; text-transform:uppercase; letter-spacing:.16em; }
+  #clock { margin-top:3px; font-size:38px; font-size:clamp(30px,4vw,46px); line-height:1; font-weight:bold; letter-spacing:-.04em; white-space:nowrap; }
+  .dates { text-align:right; min-width:0; }
+  #gregorian { color:#e4eeea; font-size:14px; font-size:clamp(12px,1.35vw,16px); font-weight:bold; }
+  #hijri { margin-top:5px; color:#7dd9b5; font-size:13px; }
+  .schedule { height:100%; padding:18px; display:flex; flex-direction:column; }
+  .schedule-head { display:flex; justify-content:space-between; align-items:center; padding:2px 3px 12px; }
+  .schedule-head h2 { margin-right:8px; }
+  .schedule-head h2 { margin:0; color:#9bb2ab; font-size:11px; letter-spacing:.16em; text-transform:uppercase; }
+  #dayNote { color:#f6d37b; font-size:11px; font-weight:bold; text-align:right; }
+  .prayer-list { flex:1 1 auto; display:flex; flex-direction:column; min-height:0; }
+  .prayer-row { flex:1 1 0; min-height:48px; display:flex; align-items:center; padding:8px 13px; margin-bottom:7px; border:1px solid #213c36; border-radius:12px; background:#10231f; }
+  .prayer-row:last-child { margin-bottom:0; }
+  .prayer-name, .prayer-status { margin-right:8px; }
+  .prayer-row.passed { opacity:.48; }
+  .prayer-row.next { background:linear-gradient(90deg,#164b3d,#18352e); border-color:#55bd92; box-shadow:inset 3px 0 #75e0b4; opacity:1; }
+  .prayer-name { flex:1 1 auto; min-width:0; font-size:18px; font-size:clamp(15px,1.7vw,21px); font-weight:bold; }
+  .prayer-status { width:82px; text-align:center; color:#9cb4ad; font-size:9px; font-weight:bold; letter-spacing:.07em; }
+  .prayer-time { width:78px; text-align:right; color:#a7f3d0; font-size:22px; font-size:clamp(18px,2vw,25px); font-weight:bold; }
+  .prayer-row.sunrise .prayer-name, .prayer-row.sunrise .prayer-time { color:#f6d37b; }
+  .prayer-row.next .prayer-status { color:#fce7a8; }
+  .bottom { max-width:1500px; margin:12px auto 0; display:flex; align-items:center; justify-content:space-between; min-height:38px; }
+  .actions { display:flex; flex-wrap:wrap; transition:opacity .2s ease; margin-right:10px; }
+  .actions button { margin:0 7px 5px 0; }
+  .action-button.primary { background:#12694e; border-color:#3eaa7f; }
+  .action-button.stop { background:#54272b; border-color:#9c4c51; }
+  .action-button.full { background:#143e50; border-color:#39768b; }
+  .status-line { min-width:0; text-align:right; color:#829a93; font-size:11px; }
+  .customize { position:relative; }
+  .custom-panel { display:none; position:absolute; z-index:20; top:calc(100% + 8px); right:0; width:260px; padding:14px; border:1px solid #42645b; border-radius:14px; background:#10231f; box-shadow:0 14px 35px rgba(0,0,0,.5); }
+  .custom-panel.open { display:block; }
+  .custom-panel h3 { margin:0 0 10px; color:#a7f3d0; font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
+  .setting { display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-top:1px solid #29443d; color:#d5e4de; font-size:12px; }
+  .setting input { margin-left:10px; width:17px; height:17px; accent-color:#34d399; }
+  .setting select { margin-left:10px; max-width:115px; padding:5px; color:#eaf5f0; background:#18352e; border:1px solid #42645b; border-radius:7px; }
+  .hidden-option { display:none !important; }
+  .controls-hidden .actions { opacity:0; pointer-events:none; }
+  .controls-hidden .actions:focus-within { opacity:1; pointer-events:auto; }
+  .footer-note { color:#5f7971; font-size:10px; text-align:center; margin:10px auto 0; max-width:1500px; }
+  @media (max-width:850px) {
+    .app { padding:9px; }
+    .topbar { margin-bottom:8px; }
+    .left { padding-right:4px; } .right { padding-left:4px; }
+    
+    .hero { padding:18px; }
+    .schedule { padding:12px; }
+    .prayer-row { padding:7px 9px; } .prayer-name, .prayer-status { margin-right:4px; }
+    .prayer-status { width:65px; font-size:8px; }
+    .prayer-time { width:65px; }
+  }
+  @media (max-width:650px), (orientation:portrait) and (max-width:900px) {
+    .app { min-height:100vh; padding:10px; }
+    .topbar { align-items:flex-start; }
+    .top-actions { max-width:46%; }
+    #networkPill { display:none; }
+    .main { display:block; height:auto; min-height:0; }
+    .left, .right { width:100%; }
+    .right { height:auto; } .schedule { height:auto; }
+    .left { margin-bottom:10px; }
+    .hero { min-height:220px; }
+    .schedule { min-height:390px; }
+    .prayer-row { min-height:48px; }
+    .bottom { align-items:flex-start; flex-direction:column; } .left, .right { padding-left:0; padding-right:0; }
+    .status-line { text-align:left; }
+  }
+  @media (min-width:651px) { .main { height:calc(100vh - 170px); min-height:390px; } .right { height:100%; } .schedule { height:100%; } }
+  @media (max-height:520px) and (min-width:651px) {
+    .app { padding:7px 12px; }
+    .topbar { min-height:36px; margin-bottom:7px; }
+    .brand p { margin-top:2px; font-size:10px; }
+    .main { height:calc(100vh - 135px); min-height:0; }
+    
+    .hero { min-height:0; padding:12px 18px; }
+    .info { min-height:74px; padding:10px 15px; }
+    .schedule { padding:10px; }
+    .schedule-head { padding-bottom:7px; }
+    
+    .prayer-row { min-height:0; padding:4px 9px; }
+    .bottom { margin-top:6px; min-height:28px; }
+    .footer-note { display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <header class="topbar">
+    <div class="brand">
+      <h1>Stockholm Prayer Clock</h1>
+      <p>Stockholm, Sweden · Europe/Stockholm</p>
+    </div>
+    <div class="top-actions">
+      <span class="health" id="scheduleHealth">Schedule: loading</span>
+      <span class="health warn" id="audioHealth">Audio: locked</span>
+      <span class="health" id="networkPill">Online</span>
+      <div class="customize">
+        <button class="icon-button" id="customizeButton" type="button" aria-expanded="false">Customize ▾</button>
+        <div class="custom-panel" id="customPanel">
+          <h3>Display settings</h3>
+          <label class="setting">Current clock <input type="checkbox" id="optClock" checked></label>
+          <label class="setting">Hijri date <input type="checkbox" id="optHijri" checked></label>
+          <label class="setting">Shuruq row <input type="checkbox" id="optShuruq" checked></label>
+          <label class="setting">Status badges &amp; progress <input type="checkbox" id="optStatus" checked></label>
+          <label class="setting">Auto-hide audio/fullscreen <input type="checkbox" id="optAutoHide"></label>
+          <label class="setting">Countdown size
+            <select id="optCountdown"><option value="normal">Normal</option><option value="large">Large</option><option value="small">Small</option></select>
+          </label>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="left">
+      <div class="panel hero">
+        <div class="eyebrow">Next prayer · time remaining</div>
+        <div class="next-line"><span id="nextName">--</span><span id="nextTime">--:--</span></div>
+        <div id="countdown">--:--:--</div>
+        <div class="hero-note" id="heroNote">Loading prayer schedule…</div>
+        <div class="progress-wrap" id="progressWrap"><div class="progress" id="progress"></div></div>
+      </div>
+      <div class="panel info" id="infoPanel">
+        <div class="clock-block" id="clockBlock"><div class="small-label">Current time</div><div id="clock">--:--:--</div></div>
+        <div class="dates"><div id="gregorian">Loading date…</div><div id="hijri">Hijri: --</div></div>
+      </div>
+    </section>
+
+    <section class="right">
+      <div class="panel schedule">
+        <div class="schedule-head"><h2>Today's prayer times</h2><div id="dayNote"></div></div>
+        <div class="prayer-list">
+          <div class="prayer-row" id="row-Fajr"><span class="prayer-name">Fajr</span><span class="prayer-status" id="status-Fajr">--</span><span class="prayer-time" id="time-Fajr">--:--</span></div>
+          <div class="prayer-row sunrise" id="row-Sunrise"><span class="prayer-name">Shuruq</span><span class="prayer-status" id="status-Sunrise">NO ADHAN</span><span class="prayer-time" id="time-Sunrise">--:--</span></div>
+          <div class="prayer-row" id="row-Dhuhr"><span class="prayer-name" id="dhuhrLabel">Dhuhr</span><span class="prayer-status" id="status-Dhuhr">--</span><span class="prayer-time" id="time-Dhuhr">--:--</span></div>
+          <div class="prayer-row" id="row-Asr"><span class="prayer-name">Asr</span><span class="prayer-status" id="status-Asr">--</span><span class="prayer-time" id="time-Asr">--:--</span></div>
+          <div class="prayer-row" id="row-Maghrib"><span class="prayer-name">Maghrib</span><span class="prayer-status" id="status-Maghrib">--</span><span class="prayer-time" id="time-Maghrib">--:--</span></div>
+          <div class="prayer-row" id="row-Isha"><span class="prayer-name">Isha</span><span class="prayer-status" id="status-Isha">--</span><span class="prayer-time" id="time-Isha">--:--</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bottom">
+    <div class="actions" id="audioControls">
+      <button class="action-button primary" id="enableAudio" type="button">Enable Adhan</button>
+      <button class="action-button" id="testAudio" type="button">Test</button>
+      <button class="action-button stop" id="stopAudio" type="button">Stop</button>
+      <button class="action-button full" id="fullscreenButton" type="button">Full screen</button>
+    </div>
+    <div class="status-line" id="statusLine" aria-live="polite">Tap Enable Adhan once after opening the page.</div>
+  </footer>
+  <div class="footer-note">Prayer times use the local table first. AlAdhan is only a fallback for dates not listed and for Hijri date information.</div>
+</div>
+<audio id="adhanAudio" src="./adhan.mp3" preload="auto"></audio>
+<script>
+/*
+  STOCKHOLM PRAYER CLOCK — ES5-compatible implementation.
+  Primary source: manually pasted Islamiska Förbundet i Sverige (Stockholm) table.
+  Add official dates below using MM-DD keys. Do not label calculated fallback times as official.
+*/
+var SCHEDULE_BY_DATE = {
+  "12-20": { Fajr: "06:01", Sunrise: "08:36", Dhuhr: "11:50", Asr: "12:45", Maghrib: "14:55", Isha: "17:13" }
+  /* PASTE OFFICIAL ISLAMISKA FÖRBUNDET I SVERIGE — STOCKHOLM TIMES BELOW.
+     Format example:
+     , "12-21": { Fajr: "06:02", Sunrise: "08:36", Dhuhr: "11:50", Asr: "12:46", Maghrib: "14:56", Isha: "17:14" }
+     Add one entry for every calendar date you want to guarantee against the official timetable.
+  */
+};
+
+var PRAYERS = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
+var ADHAN_PRAYERS = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+var API_URL = "https://api.aladhan.com/v1/timings";
+var LATITUDE = 59.3293;
+var LONGITUDE = 18.0686;
+var METHOD = 3;
+var CACHE_PREFIX = "stockholm_prayerclock_v1_";
+var SETTINGS_KEY = "stockholm_prayerclock_settings_v1";
+var HIJRI_PREFIX = "stockholm_prayerclock_hijri_v1_";
+var memoryStorage = {};
+var todaySchedule = null;
+var tomorrowSchedule = null;
+var todaySource = "Loading";
+var hijriDateText = "";
+var audioUnlocked = false;
+var fetchInProgress = {};
+var firedKeyPrefix = "stockholm_prayerclock_fired_";
+var lastDateKey = "";
+var lastReloadDate = "";
+var bootTime = new Date().getTime();
+var settings = { clock:true, hijri:true, shuruq:true, status:true, autoHide:false, countdown:"normal" };
+var hideControlsTimer = null;
+
+function byId(id) { return document.getElementById(id); }
+function pad(n) { return n < 10 ? "0" + n : String(n); }
+function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+function monthDayKey(d) { return pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+function apiDate(d) { return pad(d.getDate()) + "-" + pad(d.getMonth()+1) + "-" + d.getFullYear(); }
+function addDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function secondsOf(hm) { var p = hm.split(":"); return parseInt(p[0],10)*3600 + parseInt(p[1],10)*60; }
+function timeString(d) { return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds()); }
+function getStore(key) { try { return window.localStorage ? localStorage.getItem(key) : memoryStorage[key] || null; } catch(e) { return memoryStorage[key] || null; } }
+function setStore(key, value) { memoryStorage[key] = String(value); try { if (window.localStorage) localStorage.setItem(key, String(value)); } catch(e) {} }
+function removeStore(key) { delete memoryStorage[key]; try { if (window.localStorage) localStorage.removeItem(key); } catch(e) {} }
+function eachStorageKey(callback) { var i, k; try { if (!window.localStorage) return; for (i=localStorage.length-1;i>=0;i--) { k=localStorage.key(i); if (k) callback(k); } } catch(e) {} }
+function clearOldCaches() {
+  var oldPrefixes = ["stockholm_prayer_cache_", "stockholm_ifis_schedule_", "stockholm_prayer_schedule_", "stockholm_hijri_"];
+  eachStorageKey(function(k) { var i; for(i=0;i<oldPrefixes.length;i++) if(k.indexOf(oldPrefixes[i])===0) { removeStore(k); break; } });
+}
+function validTime(value) {
+  var m, h, min;
+  if (value === null || typeof value === "undefined") return "";
+  m = String(value).replace(/^\s+|\s+$/g, "").match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return "";
+  h=parseInt(m[1],10); min=parseInt(m[2],10);
+  if (h<0 || h>23 || min<0 || min>59) return "";
+  return pad(h)+":"+pad(min);
+}
+
+function apiTime(value) {
+  var m, h, min;
+  if(value===null || typeof value==="undefined") return "";
+  m=String(value).replace(/^\s+|\s+$/g,"").match(/^(\d{1,2}):(\d{2})/);
+  if(!m) return "";
+  h=parseInt(m[1],10); min=parseInt(m[2],10);
+  if(h<0 || h>23 || min<0 || min>59) return "";
+  return pad(h)+":"+pad(min);
+}
+function normalizeSchedule(input) {
+  var o={}, i, key, v;
+  if (!input) return null;
+  for(i=0;i<PRAYERS.length;i++) { key=PRAYERS[i]; v=validTime(input[key]); if(!v) return null; o[key]=v; }
+  return saneSchedule(o) ? o : null;
+}
+function saneSchedule(t) {
+  var vals=[], i, v;
+  if (!t) return false;
+  for(i=0;i<PRAYERS.length;i++) { v=validTime(t[PRAYERS[i]]); if(!v) return false; vals.push(secondsOf(v)); }
+  for(i=1;i<vals.length;i++) if(vals[i] <= vals[i-1]) return false;
+  if(vals[0] < 5400 || vals[0] > 34200) return false;
+  if(vals[4] < 41400 || vals[4] > 79200) return false;
+  return true;
+}
+function gregorian(d) {
+  var days=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var months=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  return days[d.getDay()]+", "+d.getDate()+" "+months[d.getMonth()]+" "+d.getFullYear();
+}
+function setHealth(text, state) { var node=byId("scheduleHealth"); node.innerHTML=text; node.className="health"+(state?" "+state:""); }
+function status(text) { byId("statusLine").innerHTML=text; }
+function setHijri(text) { if(text) { hijriDateText=text; setStore(HIJRI_PREFIX+dateKey(new Date()),text); } applyDateVisibility(); }
+function applyDateVisibility() {
+  byId("clockBlock").className=settings.clock?"clock-block":"clock-block hidden-option";
+  byId("infoPanel").className=settings.clock?"panel info":"panel info no-clock";
+  byId("hijri").className=settings.hijri?"":"hidden-option";
+}
+function applySettings() {
+  byId("optClock").checked=settings.clock;
+  byId("optHijri").checked=settings.hijri;
+  byId("optShuruq").checked=settings.shuruq;
+  byId("optStatus").checked=settings.status;
+  byId("optAutoHide").checked=settings.autoHide;
+  byId("optCountdown").value=settings.countdown;
+  byId("row-Sunrise").className=settings.shuruq?"prayer-row sunrise":"prayer-row sunrise hidden-option";
+  byId("progressWrap").className=settings.status?"progress-wrap":"progress-wrap hidden-option";
+  var i, p;
+  for(i=0;i<PRAYERS.length;i++) { p=PRAYERS[i]; byId("status-"+p).className=settings.status?"prayer-status":"prayer-status hidden-option"; }
+  var baseSize=(window.innerWidth||1024)<650?52:((window.innerWidth||1024)<850?58:68);
+  if(settings.countdown==="large") baseSize+=16;
+  if(settings.countdown==="small") baseSize-=12;
+  byId("countdown").style.fontSize=baseSize+"px";
+  applyDateVisibility();
+  setStore(SETTINGS_KEY,JSON.stringify(settings));
+}
+function loadSettings() {
+  var raw=getStore(SETTINGS_KEY), saved=null;
+  if(raw) { try { saved=JSON.parse(raw); } catch(e) { saved=null; } }
+  if(saved) {
+    if(typeof saved.clock==="boolean") settings.clock=saved.clock;
+    if(typeof saved.hijri==="boolean") settings.hijri=saved.hijri;
+    if(typeof saved.shuruq==="boolean") settings.shuruq=saved.shuruq;
+    if(typeof saved.status==="boolean") settings.status=saved.status;
+    if(typeof saved.autoHide==="boolean") settings.autoHide=saved.autoHide;
+    if(saved.countdown==="large"||saved.countdown==="small"||saved.countdown==="normal") settings.countdown=saved.countdown;
+  }
+  applySettings();
+}
+function getCachedSchedule(d) {
+  var raw=getStore(CACHE_PREFIX+dateKey(d)), obj=null;
+  if(!raw) return null;
+  try { obj=JSON.parse(raw); } catch(e) { return null; }
+  if(!obj || obj.date!==dateKey(d) || !saneSchedule(obj.times)) return null;
+  return obj;
+}
+function saveCachedSchedule(d, times, hijri) {
+  var obj={date:dateKey(d),times:times,savedAt:new Date().getTime(),hijri:hijri||""};
+  setStore(CACHE_PREFIX+dateKey(d),JSON.stringify(obj));
+  if(hijri) setStore(HIJRI_PREFIX+dateKey(d),hijri);
+  return obj;
+}
+function hijriFromApi(data) {
+  var h=data && data.date && data.date.hijri;
+  if(!h) return "";
+  var month=h.month && h.month.en ? h.month.en : "";
+  return h.day && month && h.year ? h.day+" "+month+" "+h.year+" AH" : "";
+}
+function applySchedule(d, times, source, hijri) {
+  var key=dateKey(d), now=new Date();
+  if(!saneSchedule(times)) return false;
+  if(key===dateKey(now)) {
+    todaySchedule=times; todaySource=source; lastDateKey=key;
+    byId("time-Fajr").innerHTML=times.Fajr;
+    byId("time-Sunrise").innerHTML=times.Sunrise;
+    byId("time-Dhuhr").innerHTML=times.Dhuhr;
+    byId("time-Asr").innerHTML=times.Asr;
+    byId("time-Maghrib").innerHTML=times.Maghrib;
+    byId("time-Isha").innerHTML=times.Isha;
+    byId("dhuhrLabel").innerHTML=now.getDay()===5?"Jumu'ah":"Dhuhr";
+    byId("dayNote").innerHTML=now.getDay()===5?"FRIDAY · JUMU'AH":"";
+    setHealth(source==="Official table"?"Schedule: official table":(source==="Saved fallback"?"Schedule: saved fallback":"Schedule: AlAdhan fallback"),source==="Official table"?"good":"warn");
+    if(hijri) setHijri(hijri);
+    else { var cachedHijri=getStore(HIJRI_PREFIX+key); if(cachedHijri) setHijri(cachedHijri); }
+  } else if(key===dateKey(addDays(now,1))) { tomorrowSchedule=times; }
+  return true;
+}
+function extractApi(data) {
+  var t=data && data.data && data.data.timings, o;
+  if(!t) return null;
+  o={Fajr:apiTime(t.Fajr),Sunrise:apiTime(t.Sunrise),Dhuhr:apiTime(t.Dhuhr),Asr:apiTime(t.Asr),Maghrib:apiTime(t.Maghrib),Isha:apiTime(t.Isha)};
+  return saneSchedule(o)?o:null;
+}
+function fetchAlAdhan(d, callback) {
+  var key=dateKey(d), xhr, url=API_URL+"/"+apiDate(d)+"?latitude="+LATITUDE+"&longitude="+LONGITUDE+"&method="+METHOD;
+  if(fetchInProgress[key]) return;
+  fetchInProgress[key]=true;
+  try {
+    xhr=new XMLHttpRequest(); xhr.open("GET",url,true); xhr.timeout=15000;
+    xhr.onreadystatechange=function() {
+      var parsed, times, hijri;
+      if(xhr.readyState!==4) return;
+      fetchInProgress[key]=false;
+      if(xhr.status>=200 && xhr.status<300) {
+        try {
+          parsed=JSON.parse(xhr.responseText);
+          times=extractApi(parsed); hijri=hijriFromApi(parsed.data);
+          if(hijri && key===dateKey(new Date())) setHijri(hijri);
+          if(times) {
+            var cached=saveCachedSchedule(d,times,hijri);
+            if(callback) callback(cached,"AlAdhan fallback");
+            return;
+          }
+        } catch(e) {}
+      }
+      if(callback) callback(getCachedSchedule(d),"Saved fallback");
+    };
+    xhr.onerror=xhr.ontimeout=function(){fetchInProgress[key]=false;if(callback)callback(getCachedSchedule(d),"Saved fallback");};
+    xhr.send();
+  } catch(e) { fetchInProgress[key]=false; if(callback) callback(getCachedSchedule(d),"Saved fallback"); }
+}
+function loadDate(d, isToday) {
+  var key=monthDayKey(d), manual=normalizeSchedule(SCHEDULE_BY_DATE[key]), cached;
+  if(manual) {
+    applySchedule(d,manual,"Official table","");
+    if(isToday && !getStore(HIJRI_PREFIX+dateKey(d))) fetchAlAdhan(d,function(obj){ if(obj && obj.hijri) setHijri(obj.hijri); });
+    return;
+  }
+  cached=getCachedSchedule(d);
+  if(cached) {
+    applySchedule(d,cached.times,"Saved fallback",cached.hijri||"");
+    if(isToday) setHealth("Schedule: saved fallback","warn");
+  } else if(isToday) {
+    todaySchedule=null; todaySource="Missing";
+    var clearIndex, clearPrayer;
+    for(clearIndex=0;clearIndex<PRAYERS.length;clearIndex++) { clearPrayer=PRAYERS[clearIndex]; byId("time-"+clearPrayer).innerHTML="--:--"; byId("status-"+clearPrayer).innerHTML="--"; }
+    setHealth("Schedule: unavailable","bad");
+    byId("heroNote").innerHTML="No official table entry or saved fallback for today. Waiting for AlAdhan or internet.";
+  }
+  fetchAlAdhan(d,function(obj,source) {
+    if(obj) applySchedule(d,obj.times,source,obj.hijri||"");
+    else if(isToday && !todaySchedule) { setHealth("Schedule: unavailable","bad"); status("No valid schedule. Adhan is disabled until times are available."); }
+  });
+}
+function loadSchedules() {
+  var now=new Date();
+  loadDate(now,true);
+  loadDate(addDays(now,1),false);
+}
+function updateAudioHealth() {
+  var node=byId("audioHealth");
+  node.innerHTML=audioUnlocked?"Audio: ready":"Audio: locked";
+  node.className=audioUnlocked?"health good":"health warn";
+  byId("enableAudio").innerHTML=audioUnlocked?"Audio ready":"Enable Adhan";
+}
+function playAudio(test) {
+  var audio=byId("adhanAudio"), promise;
+  try {
+    audio.pause(); audio.currentTime=0;
+    promise=audio.play();
+    if(promise && promise.then) promise.then(function(){ audioUnlocked=true; updateAudioHealth(); status(test?"Test Adhan is playing.":"Adhan is playing."); },function(){ audioUnlocked=false; updateAudioHealth(); status("Audio playback failed. Check ./adhan.mp3, browser permission and volume."); });
+    else { audioUnlocked=true; updateAudioHealth(); status("Audio playback started. Confirm sound is audible."); }
+  } catch(e) { audioUnlocked=false; updateAudioHealth(); status("Audio unavailable. Check ./adhan.mp3 and device volume."); }
+}
+function enableAudio() {
+  var audio=byId("adhanAudio");
+  try {
+    audio.pause(); audio.currentTime=0;
+    var promise=audio.play();
+    if(promise && promise.then) promise.then(function(){audio.pause();audio.currentTime=0;audioUnlocked=true;updateAudioHealth();status("Audio verified and ready. Keep this page open.");},function(){audioUnlocked=false;updateAudioHealth();status("Audio is blocked or ./adhan.mp3 is missing.");});
+    else { audio.pause(); audio.currentTime=0; audioUnlocked=true; updateAudioHealth(); status("Audio enabled. Confirm sound with Test."); }
+  } catch(e) { audioUnlocked=false; updateAudioHealth(); status("Audio could not be enabled. Check file and volume."); }
+}
+function stopAudio() { try { byId("adhanAudio").pause(); byId("adhanAudio").currentTime=0; } catch(e) {} status("Audio stopped."); }
+function checkPrayerAlarms(now) {
+  var i,p,hm,parts,target,at,delta,key,mark;
+  if(!todaySchedule) return;
+  for(i=0;i<ADHAN_PRAYERS.length;i++) {
+    p=ADHAN_PRAYERS[i]; hm=todaySchedule[p]; parts=hm.split(":");
+    at=new Date(now.getFullYear(),now.getMonth(),now.getDate(),parseInt(parts[0],10),parseInt(parts[1],10),0,0);
+    delta=now.getTime()-at.getTime(); key=firedKeyPrefix+dateKey(now)+"_"+p; mark=getStore(key);
+    if(delta>=0 && delta<90000 && !mark) { setStore(key,"1"); if(audioUnlocked) playAudio(false); else status("MISSED AUDIO · "+p+" · tap Enable Adhan after browser restart."); }
+    else if(delta>=90000 && delta<86400000 && !mark) { setStore(key,"missed"); status("MISSED · "+p+" · page was inactive at prayer time."); }
+  }
+}
+function updateRows(now) {
+  var sec=now.getHours()*3600+now.getMinutes()*60+now.getSeconds(), i,p,when,next="",nextSec=0,previousSec=0,previousName="",row,tag;
+  if(!todaySchedule) return;
+  for(i=0;i<PRAYERS.length;i++) {
+    p=PRAYERS[i]; when=secondsOf(todaySchedule[p]); row=byId("row-"+p); tag=byId("status-"+p);
+    row.className="prayer-row"+(p==="Sunrise"?" sunrise":"")+(p==="Sunrise" && !settings.shuruq?" hidden-option":"");
+    if(p!=="Sunrise" && when<=sec) row.className+=" passed";
+    if(p==="Sunrise") tag.innerHTML="NO ADHAN";
+    else tag.innerHTML=when<=sec?"PASSED":"ADHAN";
+    if(p!=="Sunrise" && when>sec && !next) { next=p; nextSec=when; row.className+=" next"; tag.innerHTML="NEXT"; }
+  }
+  if(next) {
+    var remaining=nextSec-sec, pct;
+    for(i=0;i<ADHAN_PRAYERS.length;i++) { p=ADHAN_PRAYERS[i]; if(p===next) break; previousSec=secondsOf(todaySchedule[p]); previousName=p; }
+    pct=nextSec>previousSec?Math.max(0,Math.min(100,((sec-previousSec)/(nextSec-previousSec))*100)):0;
+    byId("nextName").innerHTML=(next==="Dhuhr" && now.getDay()===5)?"Jumu'ah":next;
+    byId("nextTime").innerHTML="· "+todaySchedule[next];
+    byId("countdown").innerHTML="-"+pad(Math.floor(remaining/3600))+":"+pad(Math.floor((remaining%3600)/60))+":"+pad(remaining%60);
+    byId("progress").style.width=pct+"%";
+    byId("heroNote").innerHTML=previousName?"Next after "+previousName:"Next prayer of the day";
+  } else if(tomorrowSchedule) {
+    var tomorrowAt=secondsOf(tomorrowSchedule.Fajr), remainingTomorrow=(86400-sec)+tomorrowAt;
+    byId("nextName").innerHTML="Fajr tomorrow"; byId("nextTime").innerHTML="· "+tomorrowSchedule.Fajr;
+    byId("countdown").innerHTML="-"+pad(Math.floor(remainingTomorrow/3600))+":"+pad(Math.floor((remainingTomorrow%3600)/60))+":"+pad(remainingTomorrow%60);
+    byId("progress").style.width="0%"; byId("heroNote").innerHTML="Today's prayers are complete.";
+  } else {
+    byId("nextName").innerHTML="Schedule pending"; byId("nextTime").innerHTML=""; byId("countdown").innerHTML="--:--:--"; byId("heroNote").innerHTML="Waiting for tomorrow's valid Fajr time.";
+  }
+}
+function checkReload(now) {
+  var key=dateKey(now);
+  if(now.getHours()===3 && now.getMinutes()>=5 && now.getMinutes()<10 && getStore("stockholm_prayerclock_reload_date")!==key) { setStore("stockholm_prayerclock_reload_date",key); window.location.reload(); }
+}
+function tick() {
+  var now=new Date(), key=dateKey(now);
+  byId("clock").innerHTML=timeString(now);
+  byId("gregorian").innerHTML=gregorian(now);
+  byId("networkPill").innerHTML=navigator.onLine===false?"Offline":"Online";
+  if(key!==lastDateKey && (now.getHours()>0 || now.getMinutes()>=1)) { todaySchedule=null; tomorrowSchedule=null; hijriDateText=""; byId("hijri").innerHTML="Hijri: --"; loadSchedules(); lastDateKey=key; }
+  if(hijriDateText) byId("hijri").innerHTML="Hijri: "+hijriDateText;
+  else { var cachedHijri=getStore(HIJRI_PREFIX+key); byId("hijri").innerHTML="Hijri: "+(cachedHijri||"unavailable"); }
+  if(todaySchedule) { checkPrayerAlarms(now); updateRows(now); }
+  checkReload(now);
+}
+function toggleFullscreen() {
+  var doc=document, root=document.documentElement, req=root.requestFullscreen||root.webkitRequestFullscreen||root.mozRequestFullScreen||root.msRequestFullscreen;
+  var exit=doc.exitFullscreen||doc.webkitExitFullscreen||doc.mozCancelFullScreen||doc.msExitFullscreen;
+  try {
+    if(doc.fullscreenElement||doc.webkitFullscreenElement||doc.mozFullScreenElement) { if(exit) exit.call(doc); }
+    else if(req) { req.call(root); }
+    else status("Use the browser menu to enter full screen on this device.");
+  } catch(e) { status("Full screen is unavailable in this browser."); }
+}
+function updateFullscreenLabel() {
+  var active=!!(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement);
+  byId("fullscreenButton").innerHTML=active?"Exit full screen":"Full screen";
+}
+function resetHideTimer() {
+  if(hideControlsTimer) window.clearTimeout(hideControlsTimer);
+  document.body.className=document.body.className.replace(/\s*controls-hidden/g,"");
+  if(settings.autoHide) hideControlsTimer=window.setTimeout(function(){ if(settings.autoHide) document.body.className+=" controls-hidden"; },30000);
+}
+function bindSettings() {
+  byId("customizeButton").onclick=function(e) {
+    var panel=byId("customPanel"), open=panel.className.indexOf("open")>=0;
+    panel.className=open?"custom-panel":"custom-panel open";
+    byId("customizeButton").setAttribute("aria-expanded",open?"false":"true");
+    resetHideTimer(); if(e && e.stopPropagation) e.stopPropagation();
+  };
+  document.onclick=function(e) { var target=e.target||e.srcElement; if(target!==byId("customizeButton") && !byId("customPanel").contains(target)) { byId("customPanel").className="custom-panel"; byId("customizeButton").setAttribute("aria-expanded","false"); } };
+  var map={optClock:"clock",optHijri:"hijri",optShuruq:"shuruq",optStatus:"status",optAutoHide:"autoHide"};
+  var id, key;
+  for(id in map) if(map.hasOwnProperty(id)) (function(inputId, settingKey){ byId(inputId).onchange=function(){settings[settingKey]=byId(inputId).checked;applySettings();resetHideTimer();}; })(id,map[id]);
+  byId("optCountdown").onchange=function(){settings.countdown=byId("optCountdown").value;applySettings();resetHideTimer();};
+  byId("enableAudio").onclick=enableAudio; byId("testAudio").onclick=function(){playAudio(true);}; byId("stopAudio").onclick=stopAudio; byId("fullscreenButton").onclick=toggleFullscreen;
+}
+window.addEventListener("online",function(){status("Internet restored. Refreshing missing schedule data.");loadSchedules();},false);
+window.addEventListener("offline",function(){status("Offline. Saved fallback times remain available where cached.");},false);
+document.addEventListener("visibilitychange",function(){if(!document.hidden){tick();}},false);
+window.addEventListener("focus",tick,false);
+window.addEventListener("resize",resetHideTimer,false);
+document.addEventListener("fullscreenchange",updateFullscreenLabel,false);
+document.addEventListener("webkitfullscreenchange",updateFullscreenLabel,false);
+document.addEventListener("mozfullscreenchange",updateFullscreenLabel,false);
+document.addEventListener("touchstart",resetHideTimer,false);
+document.addEventListener("mousemove",resetHideTimer,false);
+
+clearOldCaches();
+loadSettings();
+bindSettings();
+var initialNow=new Date();
+lastDateKey=dateKey(initialNow);
+loadSchedules();
+var savedHijri=getStore(HIJRI_PREFIX+dateKey(initialNow));
+if(savedHijri) setHijri(savedHijri);
+tick();
+window.setInterval(tick,1000);
+window.setInterval(function(){loadSchedules();},6*60*60*1000);
+resetHideTimer();
+</script>
+</body>
+</html>
