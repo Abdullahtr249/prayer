@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Stockholm Adhan Kiosk</title>
+  <style>
+    /* =====================================================================
+       LANDSCAPE KIOSK LAYOUT — ES5 / FIREFOX 68 / ANDROID 4.x
+       Visual hierarchy: 1) Countdown & Next Salah  2) All 6 Times  3) Clock
+       ===================================================================== */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #05080d;
+      background-image:
+        radial-gradient(ellipse 85% 55% at 28% 35%, rgba(16, 185, 129, 0.17), rgba(5, 8, 13, 0) 70%),
+        radial-gradient(ellipse 65% 50% at 92% 95%, rgba(251, 191, 36, 0.08), rgba(5, 8, 13, 0) 70%);
+      color: #f1f5f9;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    .kiosk {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      padding: 12px 16px;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .topbar {
+      display: table;
+      width: 100%;
+      height: 44px;
+      table-layout: fixed;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      padding-bottom: 8px;
+    }
+    .topbar-l, .topbar-r {
+      display: table-cell;
+      vertical-align: middle;
+    }
+    .topbar-r {
+      text-align: right;
+      white-space: nowrap;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #34d399;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      margin-left: 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+    }
+    .pill-ok {
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+      background: rgba(6, 78, 59, 0.38);
+    }
+    .pill-warn {
+      border-color: rgba(251, 191, 36, 0.5);
+      color: #fde68a;
+      background: rgba(120, 53, 15, 0.38);
+    }
+    .pill-alert {
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+      background: rgba(127, 29, 29, 0.48);
+    }
+
+    .banner {
+      display: none;
+      margin-top: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(127, 29, 29, 0.65);
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      color: #fee2e2;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Main landscape split */
+    .stage {
+      width: 100%;
+      height: calc(100% - 106px);
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .kiosk.has-banner .stage {
+      height: calc(100% - 142px);
+    }
+
+    .col-left {
+      float: left;
+      width: 55%;
+      height: 100%;
+      padding-right: 8px;
+      overflow: hidden;
+    }
+    .col-right {
+      float: left;
+      width: 45%;
+      height: 100%;
+      padding-left: 8px;
+      overflow: hidden;
+    }
+
+    .surface {
+      background: rgba(15, 23, 42, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 16px;
+    }
+
+    /* #1 DOMINANT ELEMENT: Countdown & Next Salah Hero */
+    .hero-panel {
+      height: 56%;
+      padding: 16px 20px;
+      margin-bottom: 2%;
+      background: linear-gradient(155deg, rgba(16, 48, 52, 0.94), rgba(15, 23, 42, 0.9));
+      border-color: rgba(52, 211, 153, 0.36);
+      overflow: hidden;
+    }
+    .hero-top {
+      display: table;
+      width: 100%;
+      table-layout: fixed;
+    }
+    .hero-kicker-cell, .hero-window-cell {
+      display: table-cell;
+      vertical-align: middle;
+    }
+    .hero-window-cell {
+      text-align: right;
+    }
+    .hero-kicker {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #6ee7b7;
+    }
+    .window-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+    }
+    .hero-prayer-line {
+      margin-top: 8px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #nextPrayerName {
+      font-size: 40px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.5px;
+    }
+    #nextPrayerTime {
+      font-size: 26px;
+      font-weight: 700;
+      color: #6ee7b7;
+      margin-left: 10px;
+    }
+    #countdown {
+      font-size: 78px;
+      font-weight: 900;
+      color: #fbbf24;
+      line-height: 1.02;
+      letter-spacing: -1px;
+      margin-top: 6px;
+    }
+    .hero-sub {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bar-wrap {
+      margin-top: 10px;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #fbbf24);
+    }
+
+    /* #2 SECONDARY REFERENCE: Compact Current Clock + Dates */
+    .clock-panel {
+      height: 21%;
+      padding: 10px 18px;
+      margin-bottom: 2%;
+      overflow: hidden;
+    }
+    .clock-table {
+      display: table;
+      width: 100%;
+      height: 100%;
+      table-layout: fixed;
+    }
+    .clock-main, .clock-side {
+      display: table-cell;
+      vertical-align: middle;
+    }
+    .clock-main {
+      width: 48%;
+    }
+    .clock-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    #clock {
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1.05;
+      color: #f8fafc;
+    }
+    #clockSec {
+      font-size: 20px;
+      font-weight: 700;
+      color: #94a3b8;
+      margin-left: 3px;
+    }
+    .clock-side {
+      text-align: right;
+      width: 52%;
+    }
+    .date-greg {
+      font-size: 15px;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .date-hijri {
+      font-size: 13px;
+      color: #34d399;
+      margin-top: 2px;
+      font-weight: 600;
+    }
+
+    /* #3 TELEMETRY STRIP: Qibla, Daylight, Tomorrow Fajr */
+    .cards-wrap {
+      height: 19%;
+      overflow: hidden;
+    }
+    .cards-table {
+      display: table;
+      width: 100%;
+      height: 100%;
+      table-layout: fixed;
+      border-spacing: 8px 0;
+      margin: 0 -8px;
+    }
+    .metric {
+      display: table-cell;
+      padding: 6px 10px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .metric-k {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .metric-v {
+      font-size: 20px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-top: 2px;
+    }
+    .metric-s {
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Right column: All 6 Prayer Times */
+    .schedule-shell {
+      width: 100%;
+      height: 100%;
+      padding: 10px 14px;
+      overflow: hidden;
+    }
+    .schedule-hdr {
+      display: table;
+      width: 100%;
+      height: 22px;
+      padding: 0 4px 6px 4px;
+    }
+    .schedule-title, .schedule-note {
+      display: table-cell;
+      vertical-align: middle;
+    }
+    .schedule-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    .schedule-note {
+      text-align: right;
+      font-size: 11px;
+      color: #fbbf24;
+      font-weight: 600;
+    }
+    table.prayer-table {
+      width: 100%;
+      height: calc(100% - 22px);
+      border-collapse: separate;
+      border-spacing: 0 5px;
+      table-layout: fixed;
+    }
+    tr.p-row td {
+      background: rgba(15, 23, 42, 0.8);
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      padding: 0 14px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    tr.p-row td:first-child {
+      border-left: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 11px 0 0 11px;
+      font-size: 21px;
+      font-weight: 700;
+      color: #f1f5f9;
+      width: 38%;
+    }
+    tr.p-row td.p-tag {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #64748b;
+      width: 24%;
+    }
+    tr.p-row td:last-child {
+      border-right: 1px solid rgba(148, 163, 184, 0.14);
+      border-radius: 0 11px 11px 0;
+      text-align: right;
+      font-size: 27px;
+      font-weight: 800;
+      color: #6ee7b7;
+      width: 38%;
+    }
+    tr.p-shuruq td:first-child,
+    tr.p-shuruq td:last-child {
+      color: #fbbf24;
+    }
+    tr.p-passed td {
+      opacity: 0.44;
+    }
+    tr.p-active td {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.34), rgba(245, 158, 11, 0.22));
+      border-color: rgba(52, 211, 153, 0.78);
+      opacity: 1;
+    }
+    tr.p-active td:first-child {
+      border-left: 5px solid #34d399;
+      color: #ffffff;
+    }
+    tr.p-active td.p-tag {
+      color: #fde68a;
+    }
+    tr.p-active td:last-child {
+      color: #ffffff;
+    }
+
+    /* Footer */
+    .footer {
+      display: table;
+      width: 100%;
+      height: 48px;
+      table-layout: fixed;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .footer-l, .footer-r {
+      display: table-cell;
+      vertical-align: middle;
+    }
+    .footer-r {
+      text-align: right;
+      font-size: 12px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-right: 6px;
+      cursor: pointer;
+    }
+    .btn-audio {
+      background: #059669;
+      border: 1px solid #34d399;
+    }
+    .btn-audio.armed {
+      background: #0f766e;
+      border-color: #5eead4;
+    }
+    .btn-test {
+      background: #1e293b;
+      border: 1px solid #475569;
+    }
+    .btn-stop {
+      background: #7f1d1d;
+      border: 1px solid #f87171;
+    }
+    .btn-fullscreen {
+      background: #164e63;
+      border: 1px solid #22d3ee;
+      color: #cffafe;
+    }
+    button:focus {
+      outline: 2px solid rgba(110, 231, 183, 0.9);
+      outline-offset: 2px;
+    }
+    .fullscreen-active .btn-fullscreen {
+      background: #065f46;
+      border-color: #6ee7b7;
+      color: #ecfdf5;
+    }
+
+    /* Final kiosk refinements: fit the legacy Tab 3 landscape viewport. */
+    .banner-warn { background:rgba(120,53,15,.78); border-color:rgba(251,191,36,.65); color:#fef3c7; }
+    .banner-alert { background:rgba(127,29,29,.82); border-color:rgba(248,113,113,.75); color:#fee2e2; }
+    .pill-alert { border-color:rgba(248,113,113,.7); color:#fecaca; background:rgba(127,29,29,.45); }
+    .kiosk { padding:10px 14px; }
+    .stage { height:calc(100% - 112px); }
+    .kiosk.has-banner .stage { height:calc(100% - 150px); }
+    .hero-panel { padding:12px 16px; }
+    #countdown { font-size:68px; }
+    #nextPrayerName { font-size:36px; }
+    #nextPrayerTime { font-size:24px; }
+    .schedule-shell { padding:8px 10px; }
+    tr.p-row td:first-child { font-size:19px; }
+    tr.p-row td:last-child { font-size:24px; }
+    tr.p-row td { padding:0 8px; }
+    .footer { margin-top:6px; padding-top:6px; height:46px; }
+    button { padding:7px 10px; font-size:12px; margin-right:4px; }
+    @media (max-width: 760px) {
+      .kiosk { padding:7px 8px; }
+      .topbar { height:40px; }
+      .brand-title { font-size:11px; }
+      .brand-sub { font-size:9px; }
+      .pill { font-size:9px; padding:3px 5px; margin-left:2px; }
+      .stage { height:calc(100% - 96px); margin-top:7px; }
+      .col-left { width:54%; padding-right:4px; }
+      .col-right { width:46%; padding-left:4px; }
+      .hero-panel { height:56%; margin-bottom:2%; }
+      .clock-panel { height:21%; padding:6px 8px; margin-bottom:2%; }
+      .cards-wrap { height:19%; }
+      #clock { font-size:36px; }
+      .date-greg { font-size:11px; }
+      .date-hijri { font-size:10px; }
+      .metric { padding:4px 3px; }
+      .metric-v { font-size:15px; }
+      .metric-k,.metric-s { font-size:8px; }
+      .schedule-title,.schedule-note { font-size:9px; }
+      table.prayer-table { border-spacing:0 3px; }
+      tr.p-row td.p-tag { font-size:8px; letter-spacing:0; }
+      .footer-r { font-size:9px; }
+      button { padding:6px 7px; font-size:10px; margin-right:2px; }
+    }
+    @media (max-height: 500px) {
+      .kiosk { padding-top:5px; padding-bottom:5px; }
+      .topbar { height:35px; padding-bottom:4px; }
+      .stage { height:calc(100% - 84px); margin-top:5px; }
+      .hero-panel { padding-top:7px; padding-bottom:7px; }
+      #countdown { margin-top:0; line-height:1; }
+      .hero-prayer-line { margin-top:3px; }
+      .hero-sub { margin-top:4px; font-size:10px; }
+      .bar-wrap { margin-top:5px; height:8px; }
+      .clock-panel { padding:5px 8px; }
+      .footer { height:38px; margin-top:4px; padding-top:4px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="kioskRoot" class="kiosk">
+    <div class="topbar">
+      <div class="topbar-l">
+        <div class="brand-title">Stockholm Adhan Kiosk &bull; Stockholm</div>
+        <div class="brand-sub">Stockholm, Sweden &bull; Islamiska Förbundet timetable &bull; Europe/Stockholm</div>
+      </div>
+      <div class="topbar-r">
+        <span id="sourcePill" class="pill pill-ok">Source: Table</span>
+        <span id="audioPill" class="pill pill-warn">Audio: Locked</span>
+        <span id="networkPill" class="pill">Online</span>
+        <span id="uptimePill" class="pill">Up: 00h 00m</span>
+      </div>
+    </div>
+    <div id="warningBanner" class="banner"></div>
+
+    <div class="stage">
+      <div class="col-left">
+        <!-- #1 DOMINANT: Countdown + Next Prayer -->
+        <div class="surface hero-panel">
+          <div class="hero-top">
+            <div class="hero-kicker-cell">
+              <div class="hero-kicker">Time Remaining Until</div>
+            </div>
+            <div class="hero-window-cell">
+              <span id="windowBadge" class="window-badge">Window: --</span>
+            </div>
+          </div>
+          <div class="hero-prayer-line">
+            <span id="nextPrayerName">--</span>
+            <span id="nextPrayerTime">--:--</span>
+          </div>
+          <div id="countdown">--:--:--</div>
+          <div id="heroContext" class="hero-sub">Calculating prep time &amp; interval...</div>
+          <div class="bar-wrap">
+            <div id="barFill" class="bar-fill"></div>
+          </div>
+        </div>
+
+        <!-- #2 SECONDARY: Current Time + Dates -->
+        <div class="surface clock-panel">
+          <div class="clock-table">
+            <div class="clock-main">
+              <div class="clock-label">Current Time</div>
+              <span id="clock">00:00</span><span id="clockSec">:00</span>
+            </div>
+            <div class="clock-side">
+              <div id="dateGreg" class="date-greg">Loading...</div>
+              <div id="dateHijri" class="date-hijri">Hijri: --</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- #3 TELEMETRY: Qibla, Daylight, Tomorrow Fajr -->
+        <div class="cards-wrap">
+          <div class="cards-table">
+            <div class="surface metric">
+              <div class="metric-k">Qibla</div>
+              <div class="metric-v">148&deg; SSE</div>
+              <div class="metric-s">From Stockholm</div>
+            </div>
+            <div class="surface metric">
+              <div class="metric-k">Daylight</div>
+              <div id="daylight" class="metric-v">--h --m</div>
+              <div id="daylightSpan" class="metric-s">Shuruq - Maghrib</div>
+            </div>
+            <div class="surface metric">
+              <div class="metric-k">Tomorrow Fajr</div>
+              <div id="tomorrowFajr" class="metric-v">--:--</div>
+              <div class="metric-s">Next Dawn</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-right">
+        <div class="surface schedule-shell">
+          <div class="schedule-hdr">
+            <div class="schedule-title">Today's Prayer Times</div>
+            <div id="jumuahNote" class="schedule-note"></div>
+          </div>
+          <table class="prayer-table">
+            <tr id="row-Fajr" class="p-row">
+              <td>Fajr</td>
+              <td id="tag-Fajr" class="p-tag">ADHAN</td>
+              <td id="t-Fajr">--:--</td>
+            </tr>
+            <tr id="row-Sunrise" class="p-row p-shuruq">
+              <td>Shuruq</td>
+              <td id="tag-Sunrise" class="p-tag">NO ADHAN</td>
+              <td id="t-Sunrise">--:--</td>
+            </tr>
+            <tr id="row-Dhuhr" class="p-row">
+              <td id="label-Dhuhr">Dhuhr</td>
+              <td id="tag-Dhuhr" class="p-tag">ADHAN</td>
+              <td id="t-Dhuhr">--:--</td>
+            </tr>
+            <tr id="row-Asr" class="p-row">
+              <td>Asr</td>
+              <td id="tag-Asr" class="p-tag">ADHAN</td>
+              <td id="t-Asr">--:--</td>
+            </tr>
+            <tr id="row-Maghrib" class="p-row">
+              <td>Maghrib</td>
+              <td id="tag-Maghrib" class="p-tag">ADHAN</td>
+              <td id="t-Maghrib">--:--</td>
+            </tr>
+            <tr id="row-Isha" class="p-row">
+              <td>Isha</td>
+              <td id="tag-Isha" class="p-tag">ADHAN</td>
+              <td id="t-Isha">--:--</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div class="footer-l">
+        <button id="btnEnable" class="btn-audio" onclick="enableAudio()">Enable Adhan Audio</button>
+        <button class="btn-test" onclick="testAudio()">Test Adhan</button>
+        <button class="btn-stop" onclick="stopAudio()">Stop Audio</button>
+        <button id="btnFullscreen" class="btn-fullscreen" onclick="toggleFullscreen()">Full Screen</button>
+      </div>
+      <div class="footer-r">
+        <span id="status">Tap Enable after each browser restart</span> &bull; <span id="lastAdhanStamp">Last Adhan: --</span> &bull; <span id="reloadEta">Reload 03:05</span>
+      </div>
+    </div>
+  </div>
+
+  <audio id="adhan" src="adhan.mp3" preload="auto"></audio>
+
+  <script>
+  /* Stockholm Adhan Kiosk — ES5 compatible with Firefox 68 / Android 4.x */
+  var API_BASE = "https://mihrab-api.elghamri.se/v1/times";
+  var API_PLACE = "sweden:stockholm";
+  var RANGE_DAYS = 365;
+  var ALL = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
+  var ADHAN = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
+  var CACHE_PREFIX = "stockholm_ifis_schedule_v5_";
+  var HIJRI_PREFIX = "stockholm_hijri_v2_";
+  var schedule = {};
+  var tomorrowFajr = "";
+  var currentDateKey = "";
+  var currentSource = "Loading";
+  var hijriText = "";
+  var audioReady = false;
+  var audioFallbackTried = false;
+  var bootMs = new Date().getTime();
+  var lastAdhanStampText = "--";
+  var fetchBusy = {};
+  var yearFetchBusy = false;
+  var lastFetchAt = 0;
+  var lastTickMs = 0;
+  var lastHealthText = "Starting";
+  var lastAlarmMessage = "";
+  var networkOnline = (navigator.onLine !== false);
+
+  function el(id) { return document.getElementById(id); }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function dateKey(d) { return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+  function plusDays(d, n) { var x = new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+  function cleanHM(v) {
+    if (v === null || typeof v === "undefined") return "";
+    var s = String(v).replace(/\s/g, "");
+    var m = s.match(/^(\d{1,2}):(\d{2})(?::\d{2})?/);
+    if (!m) return "";
+    var h = parseInt(m[1],10), min = parseInt(m[2],10);
+    if (h < 0 || h > 23 || min < 0 || min > 59) return "";
+    return pad(h)+":"+pad(min);
+  }
+  function toSec(hm) { var p=hm.split(":"); return parseInt(p[0],10)*3600+parseInt(p[1],10)*60; }
+  function formatGregorian(d) {
+    var days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"], months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    return days[d.getDay()]+", "+pad(d.getDate())+" "+months[d.getMonth()]+" "+d.getFullYear();
+  }
+  function storageGet(k) { try { return localStorage.getItem(k); } catch(e) { return null; } }
+  function storageSet(k,v) { try { localStorage.setItem(k,v); return true; } catch(e) { return false; } }
+  function isSane(t) {
+    var vals=[], i, v;
+    if (!t) return false;
+    for (i=0;i<ALL.length;i++) { v=cleanHM(t[ALL[i]]); if (!v) return false; vals.push(toSec(v)); }
+    for (i=1;i<vals.length;i++) if (vals[i] <= vals[i-1]) return false;
+    if (vals[0] < 5400 || vals[0] > 34200) return false;
+    if (vals[4] < 41400 || vals[4] > 79200) return false;
+    return true;
+  }
+  function normalized(t) {
+    var o={}, i, k;
+    for (i=0;i<ALL.length;i++) { k=ALL[i]; o[k]=cleanHM(t[k]); }
+    return o;
+  }
+  function setWarning(msg, level) {
+    var root=el("kioskRoot"), b=el("warningBanner");
+    if (msg) { b.innerHTML=msg; b.className="banner banner-"+(level||"warn"); b.style.display="block"; root.className="kiosk has-banner"; }
+    else { b.innerHTML=""; b.style.display="none"; root.className="kiosk"; }
+  }
+  function updateSource() {
+    var p=el("sourcePill");
+    p.innerHTML=currentSource==="Live"?"Schedule: IF Stockholm":(currentSource==="Saved"?"Schedule: IF Stockholm · Saved":"Schedule: "+currentSource);
+    p.className="pill "+(currentSource==="Live"?"pill-ok":(currentSource==="Saved"?"pill-warn":"pill-alert"));
+  }
+  function updateAudio() {
+    var p=el("audioPill"), b=el("btnEnable");
+    if (audioReady) { p.className="pill pill-ok"; p.innerHTML="Audio: Ready"; b.className="btn-audio armed"; b.innerHTML="Audio Ready"; }
+    else { p.className="pill pill-alert"; p.innerHTML="Audio: Needs tap"; b.className="btn-audio"; b.innerHTML="Enable Adhan Audio"; }
+  }
+  function showStatus(s) { el("status").innerHTML=s; }
+  function cacheSchedule(d, timings, hijri) {
+    var obj={date:dateKey(d), timings:normalized(timings), savedAt:new Date().getTime(), hijri:hijri||""};
+    storageSet(CACHE_PREFIX+dateKey(d), JSON.stringify(obj));
+    if (hijri) storageSet(HIJRI_PREFIX+dateKey(d),hijri);
+  }
+  function readCache(d) {
+    var raw=storageGet(CACHE_PREFIX+dateKey(d)), o=null;
+    if (!raw) return null;
+    try { o=JSON.parse(raw); } catch(e) { return null; }
+    if (!o || o.date!==dateKey(d) || !isSane(o.timings)) return null;
+    return o;
+  }
+  function applyToday(obj, source, now) {
+    var i,k;
+    if (!obj || !isSane(obj.timings)) return false;
+    schedule=normalized(obj.timings); currentDateKey=dateKey(now); currentSource=source;
+    hijriText=obj.hijri || storageGet(HIJRI_PREFIX+currentDateKey) || "";
+    for (i=0;i<ALL.length;i++) { k=ALL[i]; el("t-"+k).innerHTML=schedule[k]; }
+    el("dateGreg").innerHTML=formatGregorian(now);
+    el("dateHijri").innerHTML=hijriText?"Hijri: "+hijriText:"Hijri: Not available";
+    el("label-Dhuhr").innerHTML=now.getDay()===5?"Jumu'ah":"Dhuhr";
+    el("jumuahNote").innerHTML=now.getDay()===5?"Jumu'ah Mubarak":"";
+    var daylight=Math.max(0,Math.round((toSec(schedule.Maghrib)-toSec(schedule.Sunrise))/60));
+    el("daylight").innerHTML=Math.floor(daylight/60)+"h "+(daylight%60)+"m";
+    el("daylightSpan").innerHTML=schedule.Sunrise+" - "+schedule.Maghrib;
+    updateSource();
+    var age=obj.savedAt?Math.floor((new Date().getTime()-obj.savedAt)/3600000):0;
+    if (source==="Saved") setWarning("OFFLINE MODE · Using saved Islamiska Förbundet-aligned times from this device. Last synced "+age+"h ago. Verify the schedule when internet returns.","warn");
+    else setWarning("");
+    return true;
+  }
+  function applyTomorrow(obj) {
+    if (obj && isSane(obj.timings)) { tomorrowFajr=cleanHM(obj.timings.Fajr); el("tomorrowFajr").innerHTML=tomorrowFajr; }
+  }
+  function apiTimings(day) {
+    var t=day&&day.times?day.times:(day&&day.timings?day.timings:null), o={};
+    if (!t) return null;
+    o.Fajr=cleanHM(t.fajr&&t.fajr.printed?t.fajr.printed:(t.Fajr||t.fajr));
+    o.Sunrise=cleanHM(t.sunrise&&t.sunrise.printed?t.sunrise.printed:(t.Sunrise||t.sunrise));
+    o.Dhuhr=cleanHM(t.dhuhr&&t.dhuhr.printed?t.dhuhr.printed:(t.Dhuhr||t.dhuhr));
+    o.Asr=cleanHM(t.asr&&t.asr.printed?t.asr.printed:(t.Asr||t.asr));
+    o.Maghrib=cleanHM(t.maghrib&&t.maghrib.printed?t.maghrib.printed:(t.Maghrib||t.maghrib));
+    o.Isha=cleanHM(t.isha&&t.isha.printed?t.isha.printed:(t.Isha||t.isha));
+    return isSane(o)?o:null;
+  }
+  function apiDayDate(day) {
+    var d=day&&day.date?day.date:"";
+    if (typeof d==="object" && d.gregorian) d=d.gregorian.iso||d.gregorian.date||"";
+    d=String(d);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+    var m=d.match(/^(\d{2})-(\d{2})-(\d{4})$/);
+    return m?m[3]+"-"+m[2]+"-"+m[1]:"";
+  }
+  function saveApiDay(day) {
+    var key=apiDayDate(day), timings=apiTimings(day), parts, d;
+    if (!key || !timings || (day.status && day.status!=="certified" && day.status!=="method-only")) return false;
+    parts=key.split("-"); d=new Date(parseInt(parts[0],10),parseInt(parts[1],10)-1,parseInt(parts[2],10));
+    if (dateKey(d)!==key) return false;
+    cacheSchedule(d,timings,"");
+    return true;
+  }
+  function fetchDay(d, callback) {
+    var key=dateKey(d), xhr, url=API_BASE+"?place="+encodeURIComponent(API_PLACE)+"&date="+key+"&strict=1";
+    if (fetchBusy[key]) return;
+    fetchBusy[key]=true;
+    try {
+      xhr=new XMLHttpRequest(); xhr.open("GET",url,true); xhr.timeout=15000;
+      xhr.onreadystatechange=function() {
+        if (xhr.readyState!==4) return;
+        fetchBusy[key]=false;
+        if (xhr.status>=200 && xhr.status<300) {
+          try {
+            var parsed=JSON.parse(xhr.responseText), timings=apiTimings(parsed), responseDate=apiDayDate(parsed);
+            if (timings && (!responseDate || responseDate===key) && (!parsed.status || parsed.status==="certified")) {
+              cacheSchedule(d,timings,""); networkOnline=true;
+              if(callback) callback({date:key,timings:timings,savedAt:new Date().getTime(),hijri:""},true);
+              return;
+            }
+          } catch(e) {}
+        }
+        networkOnline=false; if(callback) callback(readCache(d),false);
+      };
+      xhr.onerror=xhr.ontimeout=function(){fetchBusy[key]=false;networkOnline=false;if(callback)callback(readCache(d),false);};
+      xhr.send();
+    } catch(e) { fetchBusy[key]=false; networkOnline=false; if(callback) callback(readCache(d),false); }
+  }
+  function cachedYearDays() {
+    var n=new Date(), i, count=0;
+    for(i=0;i<=RANGE_DAYS;i++) if(readCache(plusDays(n,i))) count++;
+    return count;
+  }
+  function prefetchYear() {
+    if(yearFetchBusy || cachedYearDays()>300) return;
+    var from=dateKey(new Date()), to=dateKey(plusDays(new Date(),RANGE_DAYS)), xhr;
+    var url=API_BASE+"?place="+encodeURIComponent(API_PLACE)+"&from="+from+"&to="+to;
+    yearFetchBusy=true;
+    try {
+      xhr=new XMLHttpRequest(); xhr.open("GET",url,true); xhr.timeout=60000;
+      xhr.onreadystatechange=function() {
+        if(xhr.readyState!==4) return;
+        yearFetchBusy=false;
+        if(xhr.status>=200 && xhr.status<300) {
+          try {
+            var data=JSON.parse(xhr.responseText), list=Object.prototype.toString.call(data)==="[object Array]"?data:(data.days||data.results||data.data||[]), count=0, i;
+            if(Object.prototype.toString.call(list)==="[object Array]") {
+              for(i=0;i<list.length;i++) if(saveApiDay(list[i])) count++;
+            }
+            if(count>300) {
+              showStatus("IF Stockholm timetable saved for "+count+" days · offline-ready");
+            } else showStatus("Annual timetable download incomplete · daily sync active");
+          } catch(e) { showStatus("Annual timetable could not be read · daily sync active"); }
+        } else showStatus("Annual timetable unavailable · daily sync active");
+      };
+      xhr.onerror=xhr.ontimeout=function(){yearFetchBusy=false;showStatus("Annual timetable unavailable · daily sync active");};
+      xhr.send();
+    } catch(e) { yearFetchBusy=false; showStatus("Annual timetable unavailable · daily sync active"); }
+  }
+  function loadSchedules(force) {
+    var now=new Date(), today=readCache(now), tomorrow=plusDays(now,1), tomCache=readCache(tomorrow);
+    currentDateKey=dateKey(now);
+    if (today) applyToday(today,"Saved",now);
+    else { schedule={}; currentSource="Missing"; updateSource(); setWarning("NO PRAYER SCHEDULE · Waiting for internet data. Adhan cannot be relied on until today's times are loaded.","alert"); }
+    if (tomCache) applyTomorrow(tomCache);
+    if (navigator.onLine===false) { networkOnline=false; }
+    if (force || !today || !today.savedAt || (new Date().getTime()-today.savedAt)>12*3600000) {
+      fetchDay(now,function(obj,ok){
+        if (obj && obj.date===dateKey(new Date())) { applyToday(obj,ok?"Live":"Saved",new Date()); showStatus(ok?"Islamiska Förbundet schedule updated":"Using saved schedule"); }
+        else { currentSource="Missing"; updateSource(); setWarning("SCHEDULE UNAVAILABLE · Connect to the internet to download today's prayer times. No Adhan will be triggered without a valid schedule.","alert"); showStatus("Schedule unavailable"); }
+      });
+    }
+    if (force || !tomCache || !tomCache.savedAt || (new Date().getTime()-tomCache.savedAt)>24*3600000) {
+      fetchDay(tomorrow,function(obj){ if(obj && obj.date===dateKey(plusDays(new Date(),1))) applyTomorrow(obj); });
+    }
+    lastFetchAt=new Date().getTime();
+  }
+  function wireAudio() {
+    var a=el("adhan");
+    a.onerror=function(){
+      if (!audioFallbackTried) { audioFallbackTried=true; a.src="adhan.mp3"; a.load(); }
+      else { audioReady=false; updateAudio(); showStatus("Audio file not found · place adhan.mp3 beside HTML"); }
+    };
+  }
+  function enableAudio() {
+    var a=el("adhan");
+    try {
+      a.pause(); a.currentTime=0;
+      var p=a.play();
+      if (p && p.then) p.then(function(){ a.pause(); a.currentTime=0; audioReady=true; updateAudio(); showStatus("Audio verified · ready for Adhan"); },function(){ audioReady=false; updateAudio(); showStatus("Audio blocked or missing · check adhan.mp3"); });
+      else { audioReady=true; updateAudio(); showStatus("Audio test started · verify sound"); }
+    } catch(e) { audioReady=false; updateAudio(); showStatus("Audio unavailable · check file and volume"); }
+  }
+  function triggerAdhan(prayer, when) {
+    var a=el("adhan"), p, stamp=prayer+" @ "+pad(when.getHours())+":"+pad(when.getMinutes());
+    if (!audioReady) { showStatus("MISSED · "+prayer+" · audio not enabled"); lastAlarmMessage="Audio not enabled for "+prayer; return; }
+    try {
+      a.pause(); a.currentTime=0; p=a.play();
+      if (p && p.then) p.then(function(){showStatus("Adhan playing · "+prayer);},function(){audioReady=false;updateAudio();showStatus("PLAYBACK FAILED · "+prayer+" · enable audio again");});
+      else showStatus("Adhan playing · "+prayer);
+      lastAdhanStampText=stamp; el("lastAdhanStamp").innerHTML="Last: "+stamp;
+    } catch(e) { audioReady=false; updateAudio(); showStatus("PLAYBACK FAILED · "+prayer); }
+  }
+  function testAudio() {
+    var a=el("adhan"), p;
+    try {
+      a.pause(); a.currentTime=0; p=a.play();
+      if (p && p.then) p.then(function(){ audioReady=true; updateAudio(); showStatus("Audio test playing · press Stop to end"); },function(){ audioReady=false; updateAudio(); showStatus("TEST FAILED · check adhan.mp3 and tablet volume"); });
+      else { audioReady=true; updateAudio(); showStatus("Audio test started · verify sound"); }
+    } catch(e) { audioReady=false; updateAudio(); showStatus("TEST FAILED · check adhan.mp3 and tablet volume"); }
+  }
+  function stopAudio() { var a=el("adhan"); try {a.pause();a.currentTime=0;}catch(e){} showStatus("Audio stopped manually"); }
+  function checkAlarms(now) {
+    var i,p,when,target,delta,key,mark;
+    if (!schedule || !schedule.Fajr) return;
+    for (i=0;i<ADHAN.length;i++) {
+      p=ADHAN[i]; target=toSec(schedule[p]);
+      when=new Date(now.getFullYear(),now.getMonth(),now.getDate(),Math.floor(target/3600),Math.floor((target%3600)/60),0,0);
+      delta=now.getTime()-when.getTime(); key="stockholm_adhan_fired_"+dateKey(now)+"_"+p;
+      mark=storageGet(key);
+      if (delta>=0 && delta<=180000 && !mark) {
+        storageSet(key,"1"); triggerAdhan(p,when);
+      } else if (delta>180000 && delta<86400000 && !mark) {
+        storageSet(key,"missed"); showStatus("MISSED WINDOW · "+p+" · page was inactive");
+      }
+    }
+  }
+  function windowLabel(sec) {
+    if (!schedule || !schedule.Fajr) return "Schedule unavailable";
+    if(sec>=toSec(schedule.Sunrise)&&sec<toSec(schedule.Sunrise)+900)return "Sunrise caution";
+    if(sec>=toSec(schedule.Isha))return "Isha period";
+    if(sec>=toSec(schedule.Maghrib))return "Maghrib period";
+    if(sec>=toSec(schedule.Asr))return "Asr period";
+    if(sec>=toSec(schedule.Dhuhr))return "Dhuhr period";
+    if(sec>=toSec(schedule.Sunrise))return "Daylight";
+    if(sec>=toSec(schedule.Fajr))return "Fajr period";
+    return "Before Fajr";
+  }
+  function tick() {
+    var now=new Date(), sec=now.getHours()*3600+now.getMinutes()*60+now.getSeconds(), hm=pad(now.getHours())+":"+pad(now.getMinutes());
+    var i,p,row,tag,next="",nextSec=0,prevSec=0,prevLabel="Midnight",pSec,rem,pct,nowMs=now.getTime();
+    el("clock").innerHTML=hm; el("clockSec").innerHTML=":"+pad(now.getSeconds());
+    el("dateGreg").innerHTML=formatGregorian(now); el("windowBadge").innerHTML=windowLabel(sec);
+    var up=Math.floor((nowMs-bootMs)/60000); el("uptimePill").innerHTML="Up "+Math.floor(up/60)+"h "+pad(up%60)+"m";
+    if (dateKey(now)!==currentDateKey) { loadSchedules(true); }
+    checkAlarms(now);
+    if (schedule && schedule.Fajr) {
+      for(i=0;i<ALL.length;i++) {
+        p=ALL[i]; row=el("row-"+p); tag=el("tag-"+p); pSec=toSec(schedule[p]);
+        row.className=(p==="Sunrise"?"p-row p-shuruq":"p-row");
+        if(pSec<=sec){row.className+=" p-passed";tag.innerHTML="PASSED";} else tag.innerHTML=p==="Sunrise"?"NO ADHAN":"ADHAN";
+      }
+      for(i=0;i<ADHAN.length;i++) {
+        p=ADHAN[i]; pSec=toSec(schedule[p]);
+        if(!next && pSec>sec) { next=p; nextSec=pSec; if(i>0){prevSec=toSec(schedule[ADHAN[i-1]]);prevLabel=ADHAN[i-1];} el("row-"+p).className="p-row p-active"; el("tag-"+p).innerHTML="NEXT"; }
+      }
+    }
+    if(next) {
+      rem=nextSec-sec; pct=nextSec>prevSec?Math.max(0,Math.min(100,Math.round((sec-prevSec)/(nextSec-prevSec)*100))):0;
+      el("nextPrayerName").innerHTML=(next==="Dhuhr"&&now.getDay()===5)?"Jumu'ah":next;
+      el("nextPrayerTime").innerHTML="@ "+schedule[next];
+      el("countdown").innerHTML="-"+pad(Math.floor(rem/3600))+":"+pad(Math.floor((rem%3600)/60))+":"+pad(rem%60);
+      el("barFill").style.width=pct+"%"; el("heroContext").innerHTML=Math.ceil(rem/60)+" minutes remaining · since "+prevLabel;
+    } else if(tomorrowFajr) {
+      rem=(86400+toSec(tomorrowFajr))-sec; pct=Math.max(0,Math.min(100,Math.round((sec-(schedule.Isha?toSec(schedule.Isha):sec))/(86400+toSec(tomorrowFajr)-(schedule.Isha?toSec(schedule.Isha):sec))*100)));
+      el("nextPrayerName").innerHTML="Fajr tomorrow";el("nextPrayerTime").innerHTML="@ "+tomorrowFajr;
+      el("countdown").innerHTML="-"+pad(Math.floor(rem/3600))+":"+pad(Math.floor((rem%3600)/60))+":"+pad(rem%60);
+      el("barFill").style.width=pct+"%";el("heroContext").innerHTML="Today's prayers complete · preparing for tomorrow";
+    } else {
+      el("nextPrayerName").innerHTML="Schedule pending";el("nextPrayerTime").innerHTML="";el("countdown").innerHTML="--:--:--";el("barFill").style.width="0%";el("heroContext").innerHTML="Waiting for valid prayer times";
+    }
+    if (navigator.onLine===false) el("networkPill").innerHTML="Offline"; else el("networkPill").innerHTML="Online";
+    lastTickMs=nowMs;
+  }
+  function isFullscreen() {
+    return !!(document.fullscreenElement || document.mozFullScreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
+  }
+  function updateFullscreenButton() {
+    var active=isFullscreen(), b=el("btnFullscreen");
+    if (!b) return;
+    b.innerHTML=active?"Exit Full Screen":"Full Screen";
+    el("kioskRoot").className=el("kioskRoot").className.replace(/\s*fullscreen-active/g,"");
+    if (active) el("kioskRoot").className+=" fullscreen-active";
+  }
+  function toggleFullscreen() {
+    var root=el("kioskRoot"), request=root.requestFullscreen||root.mozRequestFullScreen||root.webkitRequestFullscreen||root.msRequestFullscreen;
+    var exit=document.exitFullscreen||document.mozCancelFullScreen||document.webkitExitFullscreen||document.msExitFullscreen;
+    try {
+      if (isFullscreen()) {
+        if (exit) exit.call(document);
+        else showStatus("Use Firefox menu to leave full screen");
+      } else if (request) {
+        var result=request.call(root);
+        if (result && result.catch) result.catch(function(){showStatus("Full screen was blocked by the browser");});
+      } else {
+        showStatus("Full screen is not supported here · use Firefox menu → Full screen");
+      }
+    } catch(e) { showStatus("Full screen unavailable · use Firefox menu"); }
+  }
+  document.addEventListener("fullscreenchange",updateFullscreenButton,false);
+  document.addEventListener("mozfullscreenchange",updateFullscreenButton,false);
+  document.addEventListener("webkitfullscreenchange",updateFullscreenButton,false);
+  document.addEventListener("MSFullscreenChange",updateFullscreenButton,false);
+  updateFullscreenButton();
+
+  window.addEventListener("online",function(){networkOnline=true;showStatus("Internet restored · refreshing schedule");loadSchedules(true);});
+  window.addEventListener("offline",function(){networkOnline=false;showStatus("Offline · saved schedule remains active");});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden){tick();}});
+  window.addEventListener("focus",function(){tick();});
+  wireAudio(); updateAudio();
+  loadSchedules(true); prefetchYear(); tick();
+  setInterval(tick,1000);
+  setInterval(function(){loadSchedules(true);},6*60*60*1000);
+  setInterval(prefetchYear,12*60*60*1000);
+  </script>
+</body>
+</html>
