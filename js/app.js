@@ -7,6 +7,24 @@ var prayerState = {
   audioUnlocked: false,
   settings: null,
 };
+var translations = {
+  en: { stockholmPrayerTimes: "Stockholm prayer times", islamicDate: "Islamic date", settings: "Settings", nextPrayer: "Next prayer", today: "Today", officialTimetable: "Official timetable", fajr: "Fajr", sunrise: "Sunrise", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", isha: "Isha", playAdhan: "Play Adhan", testAdhan: "Test Adhan", soundOff: "Sound off", textSize: "Text size", compact: "Compact", normal: "Normal", large: "Large", theme: "Theme", light: "Light", dark: "Dark", language: "Language", unavailable: "Unavailable", timetable: "Official Islamiska Förbundet timetable", soundOn: "Adhan is on", soundTest: "Playing test", soundError: "Could not enable audio" },
+  sv: { stockholmPrayerTimes: "Stockholms bönetider", islamicDate: "Islamiskt datum", settings: "Inställningar", nextPrayer: "Nästa bön", today: "I dag", officialTimetable: "Officiell tidtabell", fajr: "Fajr", sunrise: "Soluppgång", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", isha: "Isha", playAdhan: "Spela Adhan", testAdhan: "Testa Adhan", soundOff: "Ljud av", textSize: "Textstorlek", compact: "Kompakt", normal: "Normal", large: "Stor", theme: "Tema", light: "Ljust", dark: "Mörkt", language: "Språk", unavailable: "Otillgänglig", timetable: "Officiell tidtabell från Islamiska Förbundet", soundOn: "Adhan är på", soundTest: "Spelar test", soundError: "Kunde inte aktivera ljudet" },
+  ar: { stockholmPrayerTimes: "مواقيت الصلاة في ستوكهولم", islamicDate: "التاريخ الهجري", settings: "الإعدادات", nextPrayer: "الصلاة القادمة", today: "اليوم", officialTimetable: "الجدول الرسمي", fajr: "الفجر", sunrise: "الشروق", dhuhr: "الظهر", asr: "العصر", maghrib: "المغرب", isha: "العشاء", playAdhan: "تشغيل الأذان", testAdhan: "تجربة الأذان", soundOff: "الصوت متوقف", textSize: "حجم النص", compact: "صغير", normal: "عادي", large: "كبير", theme: "المظهر", light: "فاتح", dark: "داكن", language: "اللغة", unavailable: "غير متاح", timetable: "جدول اتحاد إسلاميكا فوربونديت الرسمي", soundOn: "الأذان مفعّل", soundTest: "جارٍ تشغيل التجربة", soundError: "تعذر تفعيل الصوت" }
+};
+function t(key) {
+  var language = prayerState.settings ? prayerState.settings.language : "en";
+  return translations[language] && translations[language][key] ? translations[language][key] : translations.en[key] || key;
+}
+function applyLanguage() {
+  var elements = document.querySelectorAll("[data-i18n]"), i, key;
+  document.documentElement.lang = prayerState.settings.language;
+  document.documentElement.dir = prayerState.settings.language === "ar" ? "rtl" : "ltr";
+  for (i = 0; i < elements.length; i++) {
+    key = elements[i].getAttribute("data-i18n");
+    elements[i].textContent = t(key);
+  }
+}
 function padTwoDigits(v) {
   return v < 10 ? "0" + v : String(v);
 }
@@ -18,6 +36,15 @@ function dateKey(d) {
     "-" +
     padTwoDigits(d.getDate())
   );
+}
+function formatHijriDate(date) {
+  var locale = prayerState.settings && prayerState.settings.language === "ar" ? "ar-u-ca-islamic" : "en-u-ca-islamic";
+  try {
+    if (window.Intl && window.Intl.DateTimeFormat) {
+      return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }).format(date);
+    }
+  } catch (err) {}
+  return "—";
 }
 function displayDate(d) {
   var a = [
@@ -43,6 +70,14 @@ function displayDate(d) {
       "November",
       "December",
     ];
+  if (prayerState.settings && prayerState.settings.language === "sv") {
+    return d.getDate() + " " + b[d.getMonth()] + " " + d.getFullYear();
+  }
+  if (prayerState.settings && prayerState.settings.language === "ar") {
+    try {
+      return new Intl.DateTimeFormat("ar", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(d);
+    } catch (err) {}
+  }
   return (
     a[d.getDay()] +
     ", " +
@@ -100,7 +135,7 @@ function loadToday(now) {
           "No official Stockholm timetable entry for " + dateKey(now) + ".",
         );
       } else {
-        setStatus("Official Islamiska Förbundet timetable · " + dateKey(now));
+        setStatus(t("timetable"));
       }
       updatePrayerState();
     }
@@ -117,11 +152,9 @@ function updateClock() {
   var n = new Date();
   document.getElementById("clock-time").textContent =
     padTwoDigits(n.getHours()) +
-    ":" +
-    padTwoDigits(n.getMinutes()) +
-    ":" +
-    padTwoDigits(n.getSeconds());
+    ":" + padTwoDigits(n.getMinutes());
   document.getElementById("clock-date").textContent = displayDate(n);
+  document.getElementById("hijri-date").textContent = formatHijriDate(n);
   if (prayerState.displayedDate !== dateKey(n)) {
     loadToday(n);
   }
@@ -192,12 +225,12 @@ function updatePrayerState() {
     tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1),
     next = getNext(now, recordFor(now), recordFor(tomorrow));
   if (!next) {
-    document.getElementById("next-prayer-name").textContent = "Unavailable";
+    document.getElementById("next-prayer-name").textContent = t("unavailable");
     document.getElementById("prayer-countdown").textContent = "--:--:--";
     highlight("");
     return;
   }
-  document.getElementById("next-prayer-name").textContent = next.name;
+  document.getElementById("next-prayer-name").textContent = t(next.name.toLowerCase());
   document.getElementById("prayer-countdown").textContent = getCountdown(
     next.time,
   );
@@ -208,15 +241,18 @@ function applySettings() {
   var s = prayerState.settings;
   document.documentElement.setAttribute("data-theme", s.theme);
   document.documentElement.setAttribute("data-text-size", s.textSize);
+  applyLanguage();
   document.getElementById("adhan-enabled-toggle").checked = s.adhanEnabled;
   document.getElementById("text-size-select").value = s.textSize;
   document.getElementById("theme-select").value = s.theme;
+  document.getElementById("language-select").value = s.language;
 }
 function initSettings() {
   var toggle = document.getElementById("adhan-enabled-toggle"),
     previewButton = document.getElementById("preview-adhan-btn"),
     theme = document.getElementById("theme-select"),
     textSize = document.getElementById("text-size-select"),
+    language = document.getElementById("language-select"),
     panel = document.getElementById("settings-panel"),
     opener = document.getElementById("settings-toggle"),
     audio = document.getElementById("adhan-audio");
@@ -273,6 +309,13 @@ function initSettings() {
     prayerState.settings.textSize = textSize.value;
     saveSettings(prayerState.settings);
     applySettings();
+  };
+  language.onchange = function () {
+    prayerState.settings.language = language.value;
+    saveSettings(prayerState.settings);
+    applySettings();
+    updateClock();
+    updatePrayerState();
   };
   theme.onchange = function () {
     prayerState.settings.theme = theme.value === "dark" ? "dark" : "light";

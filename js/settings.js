@@ -4,6 +4,7 @@ var DEFAULT_SETTINGS = {
   adhanEnabled: false,
   theme: "light",
   textSize: "normal",
+  language: "en",
 };
 
 /**
@@ -24,6 +25,7 @@ function normalizeSettings(raw) {
       adhanEnabled: DEFAULT_SETTINGS.adhanEnabled,
       theme: DEFAULT_SETTINGS.theme,
       textSize: DEFAULT_SETTINGS.textSize,
+      language: DEFAULT_SETTINGS.language,
     };
   }
 
@@ -42,6 +44,10 @@ function normalizeSettings(raw) {
       raw.textSize === "compact" || raw.textSize === "large"
         ? raw.textSize
         : DEFAULT_SETTINGS.textSize,
+    language:
+      raw.language === "sv" || raw.language === "ar"
+        ? raw.language
+        : DEFAULT_SETTINGS.language,
   };
 }
 

@@ -11,7 +11,7 @@
     <main class="app-shell" aria-live="polite">
       <header class="app-header">
         <div class="brand-block">
-          <p class="eyebrow">Stockholm prayer times</p>
+          <p class="eyebrow"><svg class="eyebrow-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg><span data-i18n="stockholmPrayerTimes">Stockholm prayer times</span></p>
           <div class="clock-cluster">
             <h1 id="clock-time">--:--:--</h1>
             <p id="clock-date" class="clock-date">Loading date…</p>
@@ -24,17 +24,21 @@
           aria-expanded="false"
           aria-controls="settings-panel"
         >
-          <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.3A3.7 3.7 0 1 0 12 15.7 3.7 3.7 0 0 0 12 8.3Zm8.1 4.6a8.6 8.6 0 0 0 .1-1 8.6 8.6 0 0 0-.1-1l2-1.5-2-3.5-2.4 1a7.7 7.7 0 0 0-1.7-1L15.7 3h-4l-.4 2.9a7.7 7.7 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.5a8.6 8.6 0 0 0-.1 1 8.6 8.6 0 0 0 .1 1l-2 1.5 2 3.5 2.4-1a7.7 7.7 0 0 0 1.7 1l.4 2.9h4l.4-2.9a7.7 7.7 0 0 0 1.7-1l2.4 1 2-3.5-2-1.5Z" /></svg>
-          <span>Inställningar</span>
+          <svg class="button-icon settings-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h3M11 17h13M14 4v6M7 14v6" /></svg>
+          <span data-i18n="settings">Settings</span>
         </button>
       </header>
       <section class="dashboard" aria-label="Prayer schedule">
         <section class="countdown-panel" aria-labelledby="next-prayer-label">
-          <p id="next-prayer-label" class="panel-label">Next prayer</p>
+          <p id="next-prayer-label" class="panel-label" data-i18n="nextPrayer">Next prayer</p>
           <h2 id="next-prayer-name">Loading…</h2>
           <p id="prayer-countdown" aria-label="Time until next prayer">
             --:--:--
           </p>
+          <div class="hijri-card">
+            <svg class="hijri-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5 8 8 0 1 0 19.5 14.5Z"/><path d="M16.5 4v3M15 5.5h3"/></svg>
+            <div><p class="hijri-label" data-i18n="islamicDate">Islamic date</p><p id="hijri-date" class="hijri-date">Loading Hijri date…</p></div>
+          </div>
           <p id="schedule-status" class="schedule-status">
             Loading official timetable…
           </p>
@@ -43,24 +47,24 @@
           class="prayer-list"
           aria-label="Today’s official Stockholm prayer schedule"
         >
-          <div class="schedule-heading"><p><svg class="heading-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>I dag</p><span>Officiell tidtabell</span></div>
+          <div class="schedule-heading"><p><svg class="heading-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg><span data-i18n="today">Today</span></p><span data-i18n="officialTimetable">Official timetable</span></div>
           <div class="prayer-row" data-prayer="Fajr">
-            <span>Fajr</span><time id="time-fajr">--:--</time>
+            <span data-i18n="fajr">Fajr</span><time id="time-fajr">--:--</time>
           </div>
           <div class="prayer-row sunrise-row" data-prayer="Sunrise">
-            <span>Sunrise</span><time id="time-sunrise">--:--</time>
+            <span data-i18n="sunrise">Sunrise</span><time id="time-sunrise">--:--</time>
           </div>
           <div class="prayer-row" data-prayer="Dhuhr">
-            <span>Dhuhr</span><time id="time-dhuhr">--:--</time>
+            <span data-i18n="dhuhr">Dhuhr</span><time id="time-dhuhr">--:--</time>
           </div>
           <div class="prayer-row" data-prayer="Asr">
-            <span>Asr</span><time id="time-asr">--:--</time>
+            <span data-i18n="asr">Asr</span><time id="time-asr">--:--</time>
           </div>
           <div class="prayer-row" data-prayer="Maghrib">
-            <span>Maghrib</span><time id="time-maghrib">--:--</time>
+            <span data-i18n="maghrib">Maghrib</span><time id="time-maghrib">--:--</time>
           </div>
           <div class="prayer-row" data-prayer="Isha">
-            <span>Isha</span><time id="time-isha">--:--</time>
+            <span data-i18n="isha">Isha</span><time id="time-isha">--:--</time>
           </div>
         </section>
       </section>
@@ -71,19 +75,22 @@
         hidden
       >
         <div class="setting-row adhan-setting">
-          <label class="switch-control" for="adhan-enabled-toggle"><input id="adhan-enabled-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"></span><span>Spela Adhan</span></label>
-          <button id="preview-adhan-btn" type="button"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9H5Zm12.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7Zm0-8.2v2.4a6.8 6.8 0 0 1 0 11.6v2.4a9 9 0 0 0 0-16.4Z"/></svg><span>Testa Adhan</span></button>
-          <span id="adhan-status">Ljud av</span>
+          <label class="switch-control" for="adhan-enabled-toggle"><input id="adhan-enabled-toggle" type="checkbox" /><span class="switch-track" aria-hidden="true"></span><span data-i18n="playAdhan">Play Adhan</span></label>
+          <button id="preview-adhan-btn" type="button"><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9v6h4l5 4V5L9 9H5Zm12.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7Zm0-8.2v2.4a6.8 6.8 0 0 1 0 11.6v2.4a9 9 0 0 0 0-16.4Z"/></svg><span data-i18n="testAdhan">&nbsp;Test Adhan</span></button>
+          <span id="adhan-status" data-i18n="soundOff">Sound off</span>
         </div>
         <div class="setting-row">
-          <label for="text-size-select">Textstorlek</label><select id="text-size-select"><option value="compact">Kompakt</option><option value="normal">Normal</option><option value="large">Stor</option></select>
+          <label for="text-size-select" data-i18n="textSize">Text size</label><select id="text-size-select"><option value="compact" data-i18n="compact">Compact</option><option value="normal" data-i18n="normal">Normal</option><option value="large" data-i18n="large">Large</option></select>
         </div>
         <div class="setting-row">
-          <label for="theme-select">Theme</label
+          <label for="theme-select" data-i18n="theme">Theme</label
           ><select id="theme-select">
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
+            <option value="light" data-i18n="light">Light</option>
+            <option value="dark" data-i18n="dark">Dark</option>
           </select>
+        </div>
+        <div class="setting-row">
+          <label for="language-select" data-i18n="language">Language</label><select id="language-select"><option value="en">English</option><option value="sv">Svenska</option><option value="ar">العربية</option></select>
         </div>
       </section>
     </main>
