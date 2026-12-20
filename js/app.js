@@ -8,9 +8,9 @@ var prayerState = {
   settings: null,
 };
 var translations = {
-  en: { stockholmPrayerTimes: "Stockholm prayer times", islamicDate: "Islamic date", settings: "Settings", nextPrayer: "Next prayer", today: "Today", officialTimetable: "Official timetable", fajr: "Fajr", sunrise: "Sunrise", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", isha: "Isha", playAdhan: "Play Adhan", testAdhan: "Test Adhan", soundOff: "Sound off", textSize: "Text size", compact: "Compact", normal: "Normal", large: "Large", theme: "Theme", light: "Light", dark: "Dark", language: "Language", unavailable: "Unavailable", timetable: "Official Islamiska Förbundet timetable", soundOn: "Adhan is on", soundTest: "Playing test", soundError: "Could not enable audio" },
-  sv: { stockholmPrayerTimes: "Stockholms bönetider", islamicDate: "Islamiskt datum", settings: "Inställningar", nextPrayer: "Nästa bön", today: "I dag", officialTimetable: "Officiell tidtabell", fajr: "Fajr", sunrise: "Soluppgång", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", isha: "Isha", playAdhan: "Spela Adhan", testAdhan: "Testa Adhan", soundOff: "Ljud av", textSize: "Textstorlek", compact: "Kompakt", normal: "Normal", large: "Stor", theme: "Tema", light: "Ljust", dark: "Mörkt", language: "Språk", unavailable: "Otillgänglig", timetable: "Officiell tidtabell från Islamiska Förbundet", soundOn: "Adhan är på", soundTest: "Spelar test", soundError: "Kunde inte aktivera ljudet" },
-  ar: { stockholmPrayerTimes: "مواقيت الصلاة في ستوكهولم", islamicDate: "التاريخ الهجري", settings: "الإعدادات", nextPrayer: "الصلاة القادمة", today: "اليوم", officialTimetable: "الجدول الرسمي", fajr: "الفجر", sunrise: "الشروق", dhuhr: "الظهر", asr: "العصر", maghrib: "المغرب", isha: "العشاء", playAdhan: "تشغيل الأذان", testAdhan: "تجربة الأذان", soundOff: "الصوت متوقف", textSize: "حجم النص", compact: "صغير", normal: "عادي", large: "كبير", theme: "المظهر", light: "فاتح", dark: "داكن", language: "اللغة", unavailable: "غير متاح", timetable: "جدول اتحاد إسلاميكا فوربونديت الرسمي", soundOn: "الأذان مفعّل", soundTest: "جارٍ تشغيل التجربة", soundError: "تعذر تفعيل الصوت" }
+  en: { stockholmPrayerTimes: "Stockholm prayer times", islamicDate: "Islamic date", settings: "Settings", fullscreen: "Fullscreen", nextPrayer: "Next prayer", today: "Today", officialTimetable: "Official timetable", fajr: "Fajr", sunrise: "Sunrise", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", isha: "Isha", playAdhan: "Play Adhan", testAdhan: "Test Adhan", soundOff: "Sound off", textSize: "Text size", compact: "Compact", normal: "Normal", large: "Large", theme: "Theme", light: "Light", dark: "Dark", language: "Language", unavailable: "Unavailable", timetable: "Official Islamiska Förbundet timetable", soundOn: "Adhan is on", soundTest: "Playing test", soundError: "Could not enable audio" },
+  sv: { stockholmPrayerTimes: "Stockholms bönetider", islamicDate: "Islamiskt datum", settings: "Inställningar", fullscreen: "Helskärm", nextPrayer: "Nästa bön", today: "I dag", officialTimetable: "Officiell tidtabell", fajr: "Fajr", sunrise: "Soluppgång", dhuhr: "Dhuhr", asr: "Asr", maghrib: "Maghrib", isha: "Isha", playAdhan: "Spela Adhan", testAdhan: "Testa Adhan", soundOff: "Ljud av", textSize: "Textstorlek", compact: "Kompakt", normal: "Normal", large: "Stor", theme: "Tema", light: "Ljust", dark: "Mörkt", language: "Språk", unavailable: "Otillgänglig", timetable: "Officiell tidtabell från Islamiska Förbundet", soundOn: "Adhan är på", soundTest: "Spelar test", soundError: "Kunde inte aktivera ljudet" },
+  ar: { stockholmPrayerTimes: "مواقيت الصلاة في ستوكهولم", islamicDate: "التاريخ الهجري", settings: "الإعدادات", fullscreen: "ملء الشاشة", nextPrayer: "الصلاة القادمة", today: "اليوم", officialTimetable: "الجدول الرسمي", fajr: "الفجر", sunrise: "الشروق", dhuhr: "الظهر", asr: "العصر", maghrib: "المغرب", isha: "العشاء", playAdhan: "تشغيل الأذان", testAdhan: "تجربة الأذان", soundOff: "الصوت متوقف", textSize: "حجم النص", compact: "صغير", normal: "عادي", large: "كبير", theme: "المظهر", light: "فاتح", dark: "داكن", language: "اللغة", unavailable: "غير متاح", timetable: "جدول اتحاد إسلاميكا فوربونديت الرسمي", soundOn: "الأذان مفعّل", soundTest: "جارٍ تشغيل التجربة", soundError: "تعذر تفعيل الصوت" }
 };
 function t(key) {
   var language = prayerState.settings ? prayerState.settings.language : "en";
@@ -253,6 +253,7 @@ function initSettings() {
     theme = document.getElementById("theme-select"),
     textSize = document.getElementById("text-size-select"),
     language = document.getElementById("language-select"),
+    fullscreenButton = document.getElementById("fullscreen-btn"),
     panel = document.getElementById("settings-panel"),
     opener = document.getElementById("settings-toggle"),
     audio = document.getElementById("adhan-audio");
@@ -316,6 +317,17 @@ function initSettings() {
     applySettings();
     updateClock();
     updatePrayerState();
+  };
+  fullscreenButton.onclick = function () {
+    var root = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      if (document.exitFullscreen) { document.exitFullscreen(); }
+      else if (document.webkitExitFullscreen) { document.webkitExitFullscreen(); }
+    } else if (root.requestFullscreen) {
+      root.requestFullscreen();
+    } else if (root.webkitRequestFullscreen) {
+      root.webkitRequestFullscreen();
+    }
   };
   theme.onchange = function () {
     prayerState.settings.theme = theme.value === "dark" ? "dark" : "light";
