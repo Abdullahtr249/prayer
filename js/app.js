@@ -1,0 +1,1 @@
+console.log("Prayer Clock initialized successfully");
